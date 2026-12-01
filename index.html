@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Gör utskriftsklara ackordblad från ChordPro." />
+    <title>ChordPro till PDF</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header><p class="eyebrow">UTSKRIFTSKLART ACKORDBLAD</p><h1>ChordPro till PDF</h1><p class="intro">Välj en ChordPro-fil eller klistra in texten. Förhandsvisningen visar samma sidor och kolumner som PDF:en, och du kan redigera texten innan du laddar ner.</p></header>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="input-title">
+          <div class="section-heading"><h2 id="input-title">Din låt</h2><label class="upload" for="file-input">Välj fil</label><input id="file-input" type="file" accept=".cho,.chopro,.chordpro,.pro,.txt,text/plain" /></div>
+          <p id="source-summary" class="source-summary">Ingen ChordPro inläst ännu.</p>
+          <div class="actions">
+            <button id="edit-source" type="button" class="secondary">Klistra in / redigera</button>
+            <button id="make-pdf" type="button">Skapa PDF</button>
+          </div>
+          <span id="status" role="status" aria-live="polite">Titel krävs. Artist och BPM är valfria.</span>
+          <ul id="errors" class="errors" aria-live="polite"></ul>
+        </section>
+        <section class="preview" aria-labelledby="preview-title">
+          <div class="section-heading"><h2 id="preview-title">Förhandsvisning</h2><span id="preview-meta" class="preview-meta"></span></div>
+          <div id="preview-pages" class="preview-pages"><p class="preview-empty">Välj en fil eller klistra in ChordPro för att se hur PDF:en blir.</p></div>
+        </section>
+      </div>
+      <footer>All text valideras i webbläsaren. Ingenting laddas upp.</footer>
+    </main>
+    <dialog id="source-dialog" class="source-dialog" aria-labelledby="dialog-title">
+      <div class="source-form">
+        <div class="dialog-heading"><h2 id="dialog-title">ChordPro</h2><button id="close-source" type="button" class="icon-button" aria-label="Stäng">×</button></div>
+        <p class="hint">Här ser du texten som används i förhandsvisningen. Förhandsvisningen uppdateras när du stänger fönstret. Ändringarna stannar i webbläsaren – filen på datorn påverkas inte.</p>
+        <textarea id="source-editor" spellcheck="false" aria-label="ChordPro-text" placeholder="{title: Låtens titel}&#10;{artist: Artist}&#10;{tempo: 100}&#10;&#10;{comment: Vers}&#10;[C]Exempel på en [G]textrad"></textarea>
+        <div class="dialog-actions"><button id="cancel-source" type="button" class="secondary">Avbryt</button><button id="apply-source" type="button">Använd</button></div>
+      </div>
+    </dialog>
+    <script type="module" src="./src/web.ts"></script>
+  </body>
+</html>

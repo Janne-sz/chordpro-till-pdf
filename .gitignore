@@ -1,0 +1,14 @@
+# Beroenden och byggresultat
+node_modules/
+dist/
+
+# Arbetsfiler som skapas lokalt
+outputs/
+prompt.txt
+work/*.pdf
+work/*.png
+work/*.log
+work/site/public/
+
+.DS_Store
+Thumbs.db
