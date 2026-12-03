@@ -207,6 +207,8 @@ export function parseChordPro(source: string): ParseResult {
   let title = '';
   let titleSeen = false;
   let artist: string | undefined;
+  /* {st: ...} betyder egentligen underrubrik men används ofta för artisten. */
+  let stArtist: string | undefined;
   let bpm: number | undefined;
   let openSection: { key: string; line: number } | undefined;
 
@@ -268,6 +270,10 @@ export function parseChordPro(source: string): ParseResult {
           if (!value) addError(n, 'Artistfältet får inte vara tomt.');
           else artist = value;
           break;
+        case 'subtitle':
+          /* {st: Namn} fungerar som artist; en uttrycklig {artist: ...} har företräde. */
+          if (rawKey === 'st' && value) stArtist = value;
+          break;
         case 'tempo':
         case 'bpm': {
           const parsed = Number(value);
@@ -305,7 +311,9 @@ export function parseChordPro(source: string): ParseResult {
   if (!blocks.some((block) => block.kind === 'line')) addError(1, 'Låten innehåller inga textrader.');
 
   errors.sort((a, b) => a.line - b.line);
-  return errors.length ? { errors } : { song: { title, artist, bpm, blocks }, errors };
+  return errors.length
+    ? { errors }
+    : { song: { title, artist: artist ?? stArtist, bpm, blocks }, errors };
 }
 
 /* ------------------------------------------------------------------ */

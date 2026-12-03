@@ -35,7 +35,7 @@ CLI:t skriver ut alla fel med radnummer, avslutar med statuskod 1 och skapar ing
 
 ## Format i v1
 
-Titel krävs: `{title: Titel}` (alias `{t: ...}`). Artist `{artist: Namn}` och tempo `{tempo: 120}` eller `{bpm: 120}` är valfria.
+Titel krävs: `{title: Titel}` (alias `{t: ...}`). Artist anges med `{artist: Namn}` eller `{st: Namn}`, som många ChordPro-filer använder; om båda finns gäller `{artist: ...}`. Tempo `{tempo: 120}` eller `{bpm: 120}` är valfritt.
 
 Ackord anges i hakparenteser och placeras ovanför den stavelse där de står:
 

@@ -60,6 +60,19 @@ describe('parseChordPro – giltig text', () => {
     expect(song?.blocks.map((block) => block.kind)).toEqual(['section', 'line']);
   });
 
+  it('använder {st: ...} som artist när {artist: ...} saknas', () => {
+    const { song, errors } = parseChordPro('{title: Creep}\n{st: Radiohead}\n[C]Rad');
+    expect(errors).toEqual([]);
+    expect(song?.artist).toBe('Radiohead');
+  });
+
+  it('låter {artist: ...} gå före {st: ...}', () => {
+    const fromBoth = parseChordPro('{title: Creep}\n{st: Radiohead}\n{artist: Thom Yorke}\n[C]Rad');
+    expect(fromBoth.song?.artist).toBe('Thom Yorke');
+    const reversed = parseChordPro('{title: Creep}\n{artist: Thom Yorke}\n{st: Radiohead}\n[C]Rad');
+    expect(reversed.song?.artist).toBe('Thom Yorke');
+  });
+
   it('accepterar egna sektionstyper efter start_of_', () => {
     const { song, errors } = parseChordPro('{title: X}\n{start_of_outro}\n[C] [G]\n{end_of_outro}');
     expect(errors).toEqual([]);
