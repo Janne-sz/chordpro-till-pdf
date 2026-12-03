@@ -57,11 +57,12 @@ Ackord som accepteras är exempelvis `C`, `Am`, `F#m7b5`, `G7sus4`, `Bb/D`, `Cad
 - Brödtexten sätts i Helvetica 10 pt och ackorden i Courier Bold 8,5 pt. Titeln är Helvetica Bold 20 pt.
 - Artist och BPM står i versaler, något grå, högerställt på samma stödlinje som titeln.
 - Titelavståndet minskas automatiskt med cirka 4 mm när det gör att låten får färre sidor eller går från två kolumner till en kolumn på en sida. Annars behålls det vanliga avståndet.
-- Textrader har 12 pt stödlinjeavstånd. En rad med ackord och text är 21 pt hög, och ackordet är lyft ca 1 mm så att det blir luft mellan ackordet och radens höga bokstäver.
+- Alla textrader har 21 pt radavstånd, även rader som saknar ackord. Ackordet är lyft ca 1 mm så att det blir luft mellan ackordet och radens höga bokstäver.
 - En rad som bara innehåller ackord är 12 pt hög och alla ackord skrivs ut. Långa ackordrader delas i flera rader.
 - Efter sista textraden eller ackordet reserveras inget tomt utrymme, så en låt som precis får plats stannar i en kolumn.
 - En kolumn används när låten ryms på en sida.
 - Längre låtar läggs i två kolumner som läses nedåt i vänster kolumn och fortsätter högst upp i höger kolumn. Layouten väljer det alternativ som ger färre sidor.
+- När två kolumner används flyttas en hel låtdel (vers, refräng) hellre till nästa kolumn än att delas mitt i. Om flytten skulle ge en extra sida bryts låtdelen i stället.
 - Text som är bredare än kolumnen delas på ordgräns (eller hårt vid behov) och fortsätter på nästa rad. En rad kan därför fortsätta över kolumn- och sidgränser.
 - Titeln skrivs en gång på första sidan. Följande sidor får en mindre sidhuvudrad och sidnummer.
 - Tecken som standardtypsnitten inte kan skriva (till exempel emoji) ersätts med `?`.

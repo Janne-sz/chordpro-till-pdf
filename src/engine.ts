@@ -320,12 +320,9 @@ export const COLUMN_GAP = 26;
 export const TEXT_SIZE = 10;
 export const CHORD_SIZE = 8.5;
 
-/* 12 pt stödlinjeavstånd = 20 % mindre än tidigare 15 pt. */
-const ROW_HEIGHT_PLAIN = 12;
-const ROW_TEXT_BASELINE_PLAIN = 12;
-/* Ackordraden behöver plats för ackordet: 21 pt mot tidigare 26 pt. */
-const ROW_HEIGHT_CHORD = 21;
-const ROW_TEXT_BASELINE_CHORD = 18.5;
+/* Alla textrader har samma radavstånd, 21 pt, oavsett om raden har ackord. */
+const ROW_HEIGHT_TEXT = 21;
+const ROW_TEXT_BASELINE = 18.5;
 /* Ackordet är lyft 3 pt (ca 1,1 mm) jämfört med tidigare 10,5. */
 const ROW_CHORD_BASELINE = 7.5;
 /* En rad med bara ackord behöver ingen plats för text under ackordet. */
@@ -378,7 +375,7 @@ function wrapChordOnlyLine(line: SongLine, columnWidth: number, fonts: LayoutFon
       text: '',
       chords,
       height: ROW_HEIGHT_CHORD_ONLY,
-      textBaseline: ROW_TEXT_BASELINE_PLAIN,
+      textBaseline: ROW_TEXT_BASELINE,
       chordBaseline: ROW_CHORD_BASELINE,
     });
     chords = [];
@@ -396,7 +393,7 @@ function wrapChordOnlyLine(line: SongLine, columnWidth: number, fonts: LayoutFon
 
   return rows.length
     ? rows
-    : [{ text: '', chords: [], height: ROW_HEIGHT_PLAIN, textBaseline: ROW_TEXT_BASELINE_PLAIN, chordBaseline: ROW_CHORD_BASELINE }];
+    : [{ text: '', chords: [], height: ROW_HEIGHT_CHORD_ONLY, textBaseline: ROW_TEXT_BASELINE, chordBaseline: ROW_CHORD_BASELINE }];
 }
 
 /** Delar en textrad på ordgräns (eller hårt vid behov) så att den ryms i kolumnen. */
@@ -444,8 +441,8 @@ export function wrapLine(line: SongLine, columnWidth: number, fonts: LayoutFonts
     return {
       text: line.text.slice(start, end),
       chords,
-      height: hasChords ? (hasText ? ROW_HEIGHT_CHORD : ROW_HEIGHT_CHORD_ONLY) : ROW_HEIGHT_PLAIN,
-      textBaseline: hasChords && hasText ? ROW_TEXT_BASELINE_CHORD : ROW_TEXT_BASELINE_PLAIN,
+      height: hasChords && !hasText ? ROW_HEIGHT_CHORD_ONLY : ROW_HEIGHT_TEXT,
+      textBaseline: ROW_TEXT_BASELINE,
       chordBaseline: ROW_CHORD_BASELINE,
     };
   });
@@ -479,15 +476,23 @@ function trimTrailingSpace(item: LayoutItem): LayoutItem {
   return height < item.height ? { ...item, height } : item;
 }
 
-function buildItems(song: Song, columnWidth: number, fonts: LayoutFonts): LayoutItem[] {
+function buildItems(song: Song, columnWidth: number, fonts: LayoutFonts): { items: LayoutItem[]; sectionStarts: number[] } {
   const items: LayoutItem[] = [];
+  const sectionStarts: number[] = [];
+  let sectionStart = 0;
   let gaps = 0;
   let previousWasSection = false;
+
+  const push = (item: LayoutItem) => {
+    items.push(item);
+    sectionStarts.push(sectionStart);
+  };
+
   const ensureSectionSpace = () => {
     const last = items[items.length - 1];
     if (!last) return;
     if (last.kind === 'gap') last.height = Math.max(last.height, SECTION_GAP);
-    else items.push({ kind: 'gap', height: SECTION_GAP });
+    else push({ kind: 'gap', height: SECTION_GAP });
   };
 
   for (let index = 0; index < song.blocks.length; index += 1) {
@@ -496,35 +501,47 @@ function buildItems(song: Song, columnWidth: number, fonts: LayoutFonts): Layout
       /* En tom rad direkt efter en sektionsrubrik behövs inte; rubriken ger redan luft. */
       if (!items.length || previousWasSection || gaps >= MAX_CONSECUTIVE_GAPS) continue;
       gaps += 1;
-      items.push({ kind: 'gap', height: GAP_HEIGHT });
+      push({ kind: 'gap', height: GAP_HEIGHT });
       continue;
     }
     gaps = 0;
     if (block.kind === 'section') {
       ensureSectionSpace();
+      /* Låtdelen börjar vid avståndet före rubriken, så att en kolumn kan börja med hela delen. */
+      if (items.length) {
+        sectionStart = items.length - 1;
+        sectionStarts[sectionStart] = sectionStart;
+      }
       if (sectionIsInstrumental(song.blocks, index)) {
-        items.push({ kind: 'section', label: block.label, height: SECTION_HEIGHT });
+        push({ kind: 'section', label: block.label, height: SECTION_HEIGHT });
       }
       previousWasSection = true;
       continue;
     }
     previousWasSection = false;
     const rows = wrapLine(block.line, columnWidth, fonts);
-    items.push({ kind: 'line', rows, height: rows.reduce((sum, row) => sum + row.height, 0) });
+    push({ kind: 'line', rows, height: rows.reduce((sum, row) => sum + row.height, 0) });
   }
-  while (items.length && items[items.length - 1]!.kind === 'gap') items.pop();
+  while (items.length && items[items.length - 1]!.kind === 'gap') {
+    items.pop();
+    sectionStarts.pop();
+  }
   if (items.length) items[items.length - 1] = trimTrailingSpace(items[items.length - 1]!);
-  return items;
+  return { items, sectionStarts };
 }
 
-export function layoutSong(
+type SectionMove = { sectionStart: number; fromPage: number; toPage: number };
+
+function layoutSongInternal(
   song: Song,
   columnCount: 1 | 2,
-  fonts: LayoutFonts = DEFAULT_LAYOUT_FONTS,
-  firstTop = CONTENT_TOP_FIRST,
-): Layout {
+  fonts: LayoutFonts,
+  firstTop: number,
+  keepSections: boolean,
+  blockedMoves: ReadonlySet<number> = new Set(),
+): { layout: Layout; moves: SectionMove[] } {
   const columnWidth = columnCount === 1 ? CONTENT_WIDTH : (CONTENT_WIDTH - COLUMN_GAP) / 2;
-  const items = buildItems(song, columnWidth, fonts);
+  const { items, sectionStarts } = buildItems(song, columnWidth, fonts);
 
   const makeColumns = (): LayoutColumn[] =>
     Array.from({ length: columnCount }, (_, index) => ({
@@ -537,50 +554,140 @@ export function layoutSong(
   let page = pages[0]!;
   let column = 0;
   let y = contentTop(1, firstTop);
+  let columnStartIndex = 0;
+  let placedIndexes: number[] = [];
+  const moves: SectionMove[] = [];
 
   const advance = () => {
     if (column + 1 < columnCount) {
       column += 1;
-      y = contentTop(page.page, firstTop);
     } else {
       page = { page: pages.length + 1, columns: makeColumns() };
       pages.push(page);
       column = 0;
-      y = contentTop(page.page, firstTop);
     }
+    y = contentTop(page.page, firstTop);
+    placedIndexes = [];
+  };
+
+  /* Hela låtdelen måste rymmas i en tom kolumn för att flytten ska vara värd att göra. */
+  const sectionFitsEmptyColumn = (start: number): boolean => {
+    let end = start;
+    let height = 0;
+    while (end < items.length && sectionStarts[end] === start) {
+      height += items[end]!.height;
+      end += 1;
+    }
+    if (items[start]?.kind === 'gap') height -= items[start]!.height;
+    const nextTop = column + 1 < columnCount ? contentTop(page.page, firstTop) : contentTop(page.page + 1, firstTop);
+    return height <= nextTop - CONTENT_BOTTOM;
   };
 
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index]!;
-    if (item.kind === 'gap' && y === contentTop(page.page)) continue;
+    if (item.kind === 'gap' && y === contentTop(page.page, firstTop)) continue;
 
     let required = item.height;
     const next = items[index + 1];
     if (item.kind === 'section' && next && next.kind === 'line') {
-      required += Math.min(next.height, ROW_HEIGHT_CHORD);
+      required += Math.min(next.height, ROW_HEIGHT_TEXT);
     }
-    if (y - required < CONTENT_BOTTOM) advance();
-    if (item.kind === 'gap' && y === contentTop(page.page)) continue;
+    if (y - required < CONTENT_BOTTOM) {
+      const sectionStart = sectionStarts[index]!;
+      if (
+        keepSections &&
+        !blockedMoves.has(sectionStart) &&
+        sectionStart > columnStartIndex &&
+        sectionFitsEmptyColumn(sectionStart)
+      ) {
+        /* Flytta hela låtdelen till nästa kolumn i stället för att bryta den. */
+        const columnItems = page.columns[column]!.items;
+        while (placedIndexes.length && placedIndexes[placedIndexes.length - 1]! >= sectionStart) {
+          placedIndexes.pop();
+          columnItems.pop();
+        }
+        const fromPage = page.page;
+        advance();
+        moves.push({ sectionStart, fromPage, toPage: page.page });
+        columnStartIndex = sectionStart;
+        index = sectionStart - 1;
+        continue;
+      }
+      advance();
+      columnStartIndex = index;
+    }
+    if (item.kind === 'gap' && y === contentTop(page.page, firstTop)) continue;
 
     page.columns[column]!.items.push({ item, y });
+    placedIndexes.push(index);
     y -= item.height;
   }
 
-  return { pages, columnCount, columnWidth };
+  return { layout: { pages, columnCount, columnWidth }, moves };
+}
+
+export function layoutSong(
+  song: Song,
+  columnCount: 1 | 2,
+  fonts: LayoutFonts = DEFAULT_LAYOUT_FONTS,
+  firstTop = CONTENT_TOP_FIRST,
+): Layout {
+  return layoutSongInternal(song, columnCount, fonts, firstTop, columnCount === 2).layout;
+}
+
+/** Tvåkolumnslayout där bara flyttar av hela låtdelar som ryms inom samma sidantal behålls. */
+function planDoubleLayout(song: Song, fonts: LayoutFonts, firstTop: number): Layout {
+  const normal = layoutSongInternal(song, 2, fonts, firstTop, false).layout;
+  const budget = normal.pages.length;
+  const blocked = new Set<number>();
+
+  const run = () => layoutSongInternal(song, 2, fonts, firstTop, true, blocked);
+
+  /* Stäng av flyttar tills sidbudgeten hålls. */
+  let best: Layout | undefined;
+  for (;;) {
+    const { layout, moves } = run();
+    if (layout.pages.length <= budget) {
+      best = layout;
+      break;
+    }
+    const candidates = moves.filter((move) => !blocked.has(move.sectionStart));
+    const victim = [...candidates].reverse().find((move) => move.toPage > move.fromPage) ?? candidates[candidates.length - 1];
+    if (!victim) return normal;
+    blocked.add(victim.sectionStart);
+  }
+
+  /* Släpp tillbaka flyttar som inte längre kostar en sida. */
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const sectionStart of [...blocked]) {
+      blocked.delete(sectionStart);
+      const { layout } = run();
+      if (layout.pages.length <= budget) {
+        best = layout;
+        changed = true;
+      } else {
+        blocked.add(sectionStart);
+      }
+    }
+  }
+
+  return best ?? normal;
 }
 
 /** En kolumn om det ryms på en sida, annars två kolumner när det ger färre sidor. */
 export function planLayout(song: Song, fonts: LayoutFonts = DEFAULT_LAYOUT_FONTS): Layout {
-  const single = layoutSong(song, 1, fonts);
+  const single = layoutSongInternal(song, 1, fonts, CONTENT_TOP_FIRST, false).layout;
   if (single.pages.length <= 1) return single;
-  const double = layoutSong(song, 2, fonts);
+  const double = planDoubleLayout(song, fonts, CONTENT_TOP_FIRST);
   const normal = double.pages.length <= single.pages.length ? double : single;
 
   /* Prova 12 pt mindre titelavstånd endast när dagens layout inte är en sidkolumn. */
-  const compactSingle = layoutSong(song, 1, fonts, COMPACT_CONTENT_TOP_FIRST);
+  const compactSingle = layoutSongInternal(song, 1, fonts, COMPACT_CONTENT_TOP_FIRST, false).layout;
   let compact = compactSingle;
   if (compactSingle.pages.length > 1) {
-    const compactDouble = layoutSong(song, 2, fonts, COMPACT_CONTENT_TOP_FIRST);
+    const compactDouble = planDoubleLayout(song, fonts, COMPACT_CONTENT_TOP_FIRST);
     if (compactDouble.pages.length <= compactSingle.pages.length) compact = compactDouble;
   }
 

@@ -30,6 +30,27 @@ function songWithLines(count: number, text = '[C]En rad med [G]lite text och [Am
   return parseChordPro(`{title: Lång låt}\n\n${body}`).song!;
 }
 
+function songWithSections(counts: number[]): Song {
+  const body = counts
+    .map((count, section) => {
+      const label = String.fromCharCode(65 + section);
+      const lines = Array.from({ length: count }, (_, index) => `[C]${label} rad ${index + 1}`);
+      return `{comment: Del ${label}}\n${lines.join('\n')}`;
+    })
+    .join('\n');
+  return parseChordPro(`{title: Sektioner}\n\n${body}`).song!;
+}
+
+function sectionLabelsPerColumn(layout: Layout): string[][] {
+  return layout.pages.flatMap((page) =>
+    page.columns.map((column) => [
+      ...new Set(
+        column.items.flatMap(({ item }) => (item.kind === 'line' ? [item.rows[0]!.text.charAt(0)] : [])),
+      ),
+    ]),
+  );
+}
+
 function allPlacements(layout: Layout) {
   return layout.pages.flatMap((page) => page.columns.flatMap((column) => column.items.map((placed) => ({ page, column, placed }))));
 }
@@ -41,6 +62,16 @@ describe('layoutSong', () => {
     expect(layout.pages).toHaveLength(1);
     expect(layout.pages[0]!.columns).toHaveLength(1);
     expect(layout.pages[0]!.columns[0]!.items[0]!.y).toBe(contentTop(1));
+  });
+
+  it('påverkar inte en kort låt', () => {
+    const song = parseChordPro(SHORT).song!;
+    const layout = planLayout(song);
+
+    expect(layout.columnCount).toBe(1);
+    expect(layout.pages).toHaveLength(1);
+    expect(layout.pages[0]!.columns[0]!.items[0]!.y).toBe(contentTop(1));
+    expect(layoutSong(song, 1, undefined, contentTop(1) + 12).pages).toHaveLength(1);
   });
 
   it('placerar allt innanför sidans marginaler utan överlapp', () => {
@@ -72,10 +103,10 @@ describe('layoutSong', () => {
     expect(gapBetweenLines(planLayout(withoutSection))).toBe(21);
   });
 
-  it('använder 12 pt stödlinjeavstånd för textrader utan ackord', () => {
+  it('använder samma radavstånd för textrader utan ackord som för rader med ackord', () => {
     const layout = layoutSong(parseChordPro('{title: X}\nRad ett\nRad två').song!, 1);
     const lines = layout.pages[0]!.columns[0]!.items.filter(({ item }) => item.kind === 'line');
-    expect(lines[0]!.y - lines[1]!.y).toBe(12);
+    expect(lines[0]!.y - lines[1]!.y).toBe(21);
   });
 
   it('lyfter ackordet 3 pt (ca 1,1 mm) över textradens höga bokstäver', () => {
@@ -87,7 +118,7 @@ describe('layoutSong', () => {
     const secondChord = second!.y - second!.item.rows[0]!.chordBaseline;
 
     expect(secondChord - secondText).toBeCloseTo(11, 6);
-    expect(firstText - secondChord).toBeCloseTo(7.5, 6);
+    expect(firstText - secondText).toBeCloseTo(21, 6);
   });
 
   it('visar sektionsnamn bara när avsnittet bara innehåller ackord', () => {
@@ -177,6 +208,32 @@ describe('layoutSong', () => {
   it('rymmer 60 ackordrader på en sida i två kolumner', () => {
     const layout = planLayout(songWithLines(60));
     expect(layout.pages).toHaveLength(1);
+  });
+
+  it('flyttar en hel låtdel till nästa kolumn i stället för att bryta den', () => {
+    const layout = planLayout(songWithSections([20, 20]));
+
+    expect(layout.columnCount).toBe(2);
+    expect(layout.pages).toHaveLength(1);
+    expect(sectionLabelsPerColumn(layout)).toEqual([['A'], ['B']]);
+    expect(layout.pages[0]!.columns[1]!.items[0]!.y).toBe(contentTop(1));
+  });
+
+  it('behåller låtdelar över sidbyten när det inte kostar en sida', () => {
+    const layout = planLayout(songWithSections([19, 19, 19, 19]));
+
+    expect(layout.pages).toHaveLength(2);
+    expect(sectionLabelsPerColumn(layout)).toEqual([['A'], ['B'], ['C'], ['D']]);
+  });
+
+  it('bryter låtdelen när flytten skulle kosta en extra sida', () => {
+    const song = songWithSections([19, 19, 19, 19, 19]);
+    expect(layoutSong(song, 2).pages).toHaveLength(3);
+
+    const layout = planLayout(song);
+    expect(layout.columnCount).toBe(2);
+    expect(layout.pages).toHaveLength(2);
+    expect(sectionLabelsPerColumn(layout)).toEqual([['A'], ['B', 'C'], ['C', 'D'], ['E']]);
   });
 
   it('minskar titelavståndet när 33 rader då ryms i en kolumn', () => {
