@@ -31,6 +31,9 @@ const archiveList = document.querySelector<HTMLUListElement>('#archive-list')!;
 const archiveUser = document.querySelector<HTMLElement>('#archive-user')!;
 const exportSongs = document.querySelector<HTMLAnchorElement>('#export-songs')!;
 const closeArchiveButton = document.querySelector<HTMLButtonElement>('#close-archive')!;
+const archivePitch = document.querySelector<HTMLElement>('#archive-pitch')!;
+const archiveEditorHint = document.querySelector<HTMLElement>('#archive-editor-hint')!;
+const archiveFootnote = document.querySelector<HTMLElement>('#archive-footnote')!;
 
 type Account = { sub: string; name?: string; email?: string };
 type SongSummary = { id: string; title: string; artist: string; createdAt: string; updatedAt: string };
@@ -87,6 +90,9 @@ function updateArchiveControls(): void {
   accountBar.hidden = !archiveAvailable;
   archiveActions.hidden = !archiveAvailable;
   archiveHint.hidden = !archiveAvailable;
+  archivePitch.hidden = !archiveAvailable;
+  archiveEditorHint.hidden = !archiveAvailable;
+  archiveFootnote.hidden = !archiveAvailable;
   accountSignedOut.hidden = Boolean(account);
   accountSignedIn.hidden = !account;
   accountName.textContent = account ? (account.name ?? account.email ?? 'Inloggad') : '';
