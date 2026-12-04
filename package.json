@@ -8,21 +8,26 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:worker": "wrangler dev --port 8787 --ip 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "build:site": "node scripts/build-site.mjs",
     "preview": "vite preview",
     "cli": "tsx src/cli.ts",
     "check": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@freebuff/auth": "^0.1.0",
     "@pdf-lib/standard-fonts": "^1.0.0",
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@types/node": "22.10.2",
+    "esbuild": "^0.23.1",
     "tsx": "4.19.2",
     "typescript": "5.7.2",
     "vite": "6.0.5",
-    "vitest": "3.0.5"
+    "vitest": "3.0.5",
+    "wrangler": "^4.171.0"
   }
 }

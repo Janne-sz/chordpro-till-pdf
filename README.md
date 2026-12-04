@@ -1,6 +1,6 @@
 # ChordPro till PDF
 
-Ett portabelt TypeScript-verktyg som gör utskriftsklara, svartvita ackordblad i A4 från ChordPro-text. Samma parser, layout och PDF-motor används av kommandoradsverktyget och av den statiska webbsidan som kan publiceras på GitHub Pages.
+Ett portabelt TypeScript-verktyg som gör utskriftsklara, svartvita ackordblad i A4 från ChordPro-text. Samma parser, layout och PDF-motor används av kommandoradsverktyget och av webbsidan. Den publicerade sajten har också ett personligt arkiv där du kan spara, hitta och radera dina låtar.
 
 ## Krav
 
@@ -15,6 +15,15 @@ npm run dev
 ```
 
 Öppna adressen som Vite visar. Välj en `.cho`, `.chopro`, `.chordpro`, `.pro` eller `.txt`-fil, eller öppna **Klistra in / redigera** och skriv ChordPro-texten där. Förhandsvisningen visar samma sid- och kolumnindelning som PDF:en. Redigeraren ändrar bara texten i webbläsaren – filen på datorn påverkas inte. Förhandsvisningen ritas om när redigeringsfönstret stängs (**Använd**, krysset eller Esc); **Avbryt** kastar ändringarna. Fel visas samlat med radnummer och PDF skapas endast när texten är giltig.
+
+Arkivet kräver Workern och en D1-databas. Bygg och starta den i stället för Vite:
+
+```sh
+npm run build
+npm run dev:worker
+```
+
+Öppna `http://localhost:8787`. Wrangler skapar en lokal D1-databas i `.wrangler/` och använder utvecklingsklienten för Sign in with Freebuff (värdena i `wrangler.jsonc`). Den lokala servern körs av `workerd`, som kan blockeras av programkontroll på vissa datorer; då fungerar bara den publicerade sajten.
 
 ## Kontroller
 
@@ -67,21 +76,55 @@ Ackord som accepteras är exempelvis `C`, `Am`, `F#m7b5`, `G7sus4`, `Bb/D`, `Cad
 - Titeln skrivs en gång på första sidan. Följande sidor får en mindre sidhuvudrad och sidnummer.
 - Tecken som standardtypsnitten inte kan skriva (till exempel emoji) ersätts med `?`.
 
-## Publicera på GitHub Pages
+## Arkiv på servern
 
-1. Lägg repot på GitHub.
-2. Öppna **Settings → Pages** och välj **GitHub Actions** som källa.
-3. Pusha till `main`. Workflowen i `.github/workflows/pages.yml` kör testerna, bygger sidan och publicerar `dist/`.
+Den publicerade sajten har ett personligt arkiv:
+
+- **Logga in med Freebuff** högst upp. Inloggningen sköts av `@freebuff/auth` (OIDC) och kräver inga hemligheter i projektet.
+- **Spara i arkivet** sparar den redigerade ChordPro-texten på servern. Knappen aktiveras när texten är giltig och statusraden visar titeln från `{title: ...}`.
+- **Arkiv** listar sparade låtar sorterat på senast ändrad, med sökning på titel och artist. Där kan du öppna en låt i editorn eller radera den.
+- **Ladda ner allt som JSON** exporterar alla egna låtar, så arkivet inte blir inlåst.
+
+Varje låt tillhör den inloggade användaren (`user.sub`); ingen annan kan läsa eller ändra den. Servern validerar texten med samma parser som webbläsaren och avvisar ogiltig ChordPro. Bara texten sparas – inga PDF:er – och gränsen är 200 000 tecken per låt. Förhandsvisning och PDF skapas fortfarande helt i webbläsaren. Ingenting sparas automatiskt: texten lämnar datorn först när du väljer **Spara i arkivet**.
+
+API:t bakom arkivet:
+
+| Metod | Sökväg | Beskrivning |
+| --- | --- | --- |
+| GET | `/api/songs` | Lista utan fulltext |
+| GET | `/api/songs/:id` | En låt med text |
+| PUT | `/api/songs/:id` | Skapa eller uppdatera (`{ "source": "..." }`) |
+| DELETE | `/api/songs/:id` | Radera |
+| GET | `/api/export` | Alla egna låtar som JSON |
+
+Alla rutter kräver inloggning (401 annars), ändringar kräver samma origin (403 annars) och svaren är `private, no-store`. Tabellen `songs` skapas av Workern vid första anropet.
+
+## Publicera
+
+Sajten med arkiv publiceras på Freebuff Sites från den här datorn:
+
+```sh
+npm run build:site
+```
+
+Skriptet bygger den statiska appen till `dist/`, kopierar den till `work/site/public/` och paketerar `src/worker.ts` (inklusive `@freebuff/auth`) till `work/site/worker.js`. Därefter publiceras `work/site/manifest.json` med Sites-verktyget. `FREEBUFF_CLIENT_ID`, `FREEBUFF_ISSUER` och `APP_ORIGIN` injiceras av Freebuff Sites vid deploy och får inte kopieras från `wrangler.jsonc`, som bara gäller lokalt.
+
+GitHub Pages har kvar den statiska varianten utan arkiv. Workflowen i `.github/workflows/pages.yml` kör testerna och bygget vid push, men publicerar bara när den startas manuellt med **Run workflow**.
 
 Vite sätter automatiskt rätt basväg för projektets GitHub Pages-adress. För ett användar- eller organisationsrepo (`*.github.io`) används roten.
 
 ## Projektstruktur
 
 ```text
-src/engine.ts   parser, layoutberäkning och PDF-rendering (delas av CLI och webb)
+src/parser.ts   ChordPro-parsern (delas av webb, Worker och CLI)
+src/engine.ts   layoutberäkning och PDF-rendering
 src/cli.ts      kommandoradsverktyget
-src/web.ts      webbsidans gränssnitt
+src/web.ts      webbsidans gränssnitt, arkiv och inloggning
 src/preview.ts  förhandsvisning av sidor och kolumner i webbläsaren
+src/archive.ts  arkivets lagring, D1-adapter och API
+src/worker.ts   Worker-entry: /api/*, /auth/freebuff/* och statiska filer
 src/style.css   webbens stilar
-tests/          parser-, layout- och PDF-tester (vitest)
+scripts/        byggskript för Freebuff Sites
+wrangler.jsonc  lokal Worker, D1 och utvecklingsinloggning
+tests/          parser-, layout-, PDF- och arkivtester (vitest)
 ```

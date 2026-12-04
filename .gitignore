@@ -9,6 +9,8 @@ work/*.pdf
 work/*.png
 work/*.log
 work/site/public/
+work/site/worker.js
+.wrangler/
 
 .DS_Store
 Thumbs.db

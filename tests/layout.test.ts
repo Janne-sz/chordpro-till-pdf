@@ -41,6 +41,16 @@ function songWithSections(counts: number[]): Song {
   return parseChordPro(`{title: Sektioner}\n\n${body}`).song!;
 }
 
+function songWithStanzas(counts: number[]): Song {
+  const body = counts
+    .map((count, stanza) => {
+      const label = String.fromCharCode(65 + stanza);
+      return Array.from({ length: count }, (_, index) => `[C]${label} rad ${index + 1}`).join('\n');
+    })
+    .join('\n\n');
+  return parseChordPro(`{title: Sångdelar}\n\n${body}`).song!;
+}
+
 function sectionLabelsPerColumn(layout: Layout): string[][] {
   return layout.pages.flatMap((page) =>
     page.columns.map((column) => [
@@ -217,6 +227,16 @@ describe('layoutSong', () => {
     expect(layout.pages).toHaveLength(1);
     expect(sectionLabelsPerColumn(layout)).toEqual([['A'], ['B']]);
     expect(layout.pages[0]!.columns[1]!.items[0]!.y).toBe(contentTop(1));
+  });
+
+  it('håller ihop sångdelar som skiljs av tomma rader', () => {
+    const song = songWithStanzas([17, 17]);
+    expect(layoutSong(song, 2).pages).toHaveLength(1);
+
+    const layout = planLayout(song);
+    expect(layout.columnCount).toBe(2);
+    expect(layout.pages).toHaveLength(1);
+    expect(sectionLabelsPerColumn(layout)).toEqual([['A'], ['B']]);
   });
 
   it('behåller låtdelar över sidbyten när det inte kostar en sida', () => {

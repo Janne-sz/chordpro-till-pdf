@@ -1,11 +1,20 @@
 :root { font-family: Arial, Helvetica, sans-serif; color: #161616; background: #f3f4f4; font-synthesis: none; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; }
 .shell { max-width: 1040px; margin: 0 auto; padding: 64px 24px; }
 header { margin-bottom: 30px; }
 .eyebrow { font-size: 11px; letter-spacing: .15em; font-weight: 700; color: #666; }
 h1 { font-size: clamp(34px, 6vw, 52px); letter-spacing: -.04em; margin: 12px 0; }
 .intro { max-width: 660px; line-height: 1.65; color: #555; }
+.account { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+.account-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.account-note { color: #777; }
+.account-name { color: #555; }
+.account-link { color: #171717; font-weight: 700; text-decoration: none; border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; background: #fff; }
+.account-link:hover { border-color: #999; background: #f2f2f2; }
+.link-button { background: none; color: #555; font-weight: 400; padding: 0; text-decoration: underline; font-size: 13px; }
+.link-button:hover { background: none; color: #111; }
 .workspace { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; align-items: start; }
 .panel { background: #fff; border: 1px solid #dedede; border-radius: 12px; padding: 24px; box-shadow: 0 8px 28px #00000008; }
 .section-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
@@ -15,6 +24,8 @@ h2 { font-size: 18px; margin: 0 auto 0 0; }
 #file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .source-summary { margin: 0 0 16px; font-size: 13px; color: #666; line-height: 1.5; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.archive-actions { margin-top: 10px; }
+.archive-hint { margin: 10px 0 0; font-size: 12px; color: #777; line-height: 1.5; }
 button { border: 0; background: #171717; color: #fff; border-radius: 6px; padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
 button:hover { background: #383838; }
 button:disabled { opacity: .5; cursor: wait; }
@@ -43,5 +54,21 @@ dialog.source-dialog::backdrop { background: #00000066; }
 .source-form textarea { display: block; width: 100%; min-height: min(50vh, 380px); resize: vertical; border: 1px solid #d5d5d5; border-radius: 7px; padding: 16px; font: 14px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; color: #171717; }
 .source-form textarea:focus { outline: 2px solid #222; outline-offset: 1px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+dialog.archive-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-radius: 12px; padding: 0; box-shadow: 0 24px 80px #0006; }
+dialog.archive-dialog::backdrop { background: #00000066; }
+.archive-form { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.archive-search { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #666; }
+.archive-search input { border: 1px solid #d5d5d5; border-radius: 7px; padding: 10px 12px; font-size: 14px; }
+.archive-search input:focus { outline: 2px solid #222; outline-offset: 1px; }
+.archive-status { margin: 0; min-height: 1.2em; font-size: 13px; color: #666; line-height: 1.5; }
+.archive-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: min(46vh, 340px); }
+.archive-item { display: flex; align-items: center; gap: 10px; border: 1px solid #e4e4e4; border-radius: 8px; padding: 10px 12px; }
+.archive-item-text { min-width: 0; flex: 1; }
+.archive-item-title { margin: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.archive-item-meta { margin: 2px 0 0; font-size: 12px; color: #777; }
+.archive-item button { padding: 8px 12px; font-size: 13px; }
+.archive-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.archive-user { margin: 0; font-size: 12px; color: #777; }
+.export-link { font-size: 13px; color: #171717; }
 @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .shell { padding: 36px 16px; } .panel { padding: 16px; } .preview { padding: 14px; } }
+@media (max-width: 600px) { .shell { padding: 36px 16px; } .panel { padding: 16px; } .preview { padding: 14px; } .account-row { flex-wrap: wrap; justify-content: flex-end; } .archive-item { flex-wrap: wrap; } }

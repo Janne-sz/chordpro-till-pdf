@@ -8,7 +8,24 @@
   </head>
   <body>
     <main class="shell">
-      <header><p class="eyebrow">UTSKRIFTSKLART ACKORDBLAD</p><h1>ChordPro till PDF</h1><p class="intro">Välj en ChordPro-fil eller klistra in texten. Förhandsvisningen visar samma sidor och kolumner som PDF:en, och du kan redigera texten innan du laddar ner.</p></header>
+      <header>
+        <div id="account" class="account" hidden>
+          <div id="account-signed-out" class="account-row" hidden>
+            <span class="account-note">Spara låtar i ett personligt arkiv.</span>
+            <a class="account-link" href="/auth/freebuff/signin?returnTo=/">Logga in med Freebuff</a>
+          </div>
+          <div id="account-signed-in" class="account-row" hidden>
+            <span id="account-name" class="account-name"></span>
+            <form method="post" action="/auth/freebuff/signout">
+              <input type="hidden" name="returnTo" value="/" />
+              <button type="submit" class="link-button">Logga ut</button>
+            </form>
+          </div>
+        </div>
+        <p class="eyebrow">UTSKRIFTSKLART ACKORDBLAD</p>
+        <h1>ChordPro till PDF</h1>
+        <p class="intro">Välj en ChordPro-fil eller klistra in texten. Förhandsvisningen visar samma sidor och kolumner som PDF:en, och du kan redigera texten innan du laddar ner. När låten ser bra ut kan du spara den i ett personligt arkiv.</p>
+      </header>
       <div class="workspace">
         <section class="panel" aria-labelledby="input-title">
           <div class="section-heading"><h2 id="input-title">Din låt</h2><label class="upload" for="file-input">Välj fil</label><input id="file-input" type="file" accept=".cho,.chopro,.chordpro,.pro,.txt,text/plain" /></div>
@@ -17,6 +34,11 @@
             <button id="edit-source" type="button" class="secondary">Klistra in / redigera</button>
             <button id="make-pdf" type="button">Skapa PDF</button>
           </div>
+          <div id="archive-actions" class="actions archive-actions" hidden>
+            <button id="save-song" type="button" class="secondary" disabled>Spara i arkivet</button>
+            <button id="open-archive" type="button" class="secondary">Arkiv</button>
+          </div>
+          <p id="archive-hint" class="archive-hint" hidden>Låten sparas bara när du väljer Spara i arkivet. Ingenting sparas automatiskt.</p>
           <span id="status" role="status" aria-live="polite">Titel krävs. Artist och BPM är valfria.</span>
           <ul id="errors" class="errors" aria-live="polite"></ul>
         </section>
@@ -25,14 +47,27 @@
           <div id="preview-pages" class="preview-pages"><p class="preview-empty">Välj en fil eller klistra in ChordPro för att se hur PDF:en blir.</p></div>
         </section>
       </div>
-      <footer>All text valideras i webbläsaren. Ingenting laddas upp.</footer>
+      <footer>All text valideras i webbläsaren. Låten lämnar datorn först när du väljer Spara i arkivet.</footer>
     </main>
     <dialog id="source-dialog" class="source-dialog" aria-labelledby="dialog-title">
       <div class="source-form">
         <div class="dialog-heading"><h2 id="dialog-title">ChordPro</h2><button id="close-source" type="button" class="icon-button" aria-label="Stäng">×</button></div>
-        <p class="hint">Här ser du texten som används i förhandsvisningen. Förhandsvisningen uppdateras när du stänger fönstret. Ändringarna stannar i webbläsaren – filen på datorn påverkas inte.</p>
+        <p class="hint">Här ser du texten som används i förhandsvisningen. Förhandsvisningen uppdateras när du stänger fönstret. Ändringarna stannar i webbläsaren tills du sparar låten i arkivet – filen på datorn påverkas inte.</p>
         <textarea id="source-editor" spellcheck="false" aria-label="ChordPro-text" placeholder="{title: Låtens titel}&#10;{artist: Artist}&#10;{tempo: 100}&#10;&#10;{comment: Vers}&#10;[C]Exempel på en [G]textrad"></textarea>
         <div class="dialog-actions"><button id="cancel-source" type="button" class="secondary">Avbryt</button><button id="apply-source" type="button">Använd</button></div>
+      </div>
+    </dialog>
+    <dialog id="archive-dialog" class="archive-dialog" aria-labelledby="archive-title">
+      <div class="archive-form">
+        <div class="dialog-heading"><h2 id="archive-title">Arkiv</h2><button id="close-archive" type="button" class="icon-button" aria-label="Stäng">×</button></div>
+        <p class="hint">Sparade låtar ligger på servern och finns på alla enheter där du loggar in med samma Freebuff-konto.</p>
+        <label class="archive-search"><span>Sök</span><input id="archive-search" type="search" placeholder="Titel eller artist" autocomplete="off" /></label>
+        <p id="archive-status" class="archive-status" role="status" aria-live="polite"></p>
+        <ul id="archive-list" class="archive-list"></ul>
+        <div class="archive-footer">
+          <p id="archive-user" class="archive-user"></p>
+          <a id="export-songs" class="export-link" href="/api/export" download hidden>Ladda ner allt som JSON</a>
+        </div>
       </div>
     </dialog>
     <script type="module" src="./src/web.ts"></script>

@@ -1,0 +1,26 @@
+{
+  // Endast för lokal utveckling. Den publicerade sajten deployas via
+  // work/site/manifest.json, och då injicerar Freebuff Sites de riktiga
+  // värdena för FREEBUFF_CLIENT_ID, FREEBUFF_ISSUER och APP_ORIGIN.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chordpro-till-pdf",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chordpro-archive",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "vars": {
+    "FREEBUFF_CLIENT_ID": "5309ce91-1ba5-4939-93c9-d06100cadb61",
+    "FREEBUFF_ISSUER": "https://freebuff.com/oidc",
+    "APP_ORIGIN": "http://localhost:8787"
+  }
+}
